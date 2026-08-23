@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly Check-In Sheet Builder</title>
+<style>
+  :root{
+    --bg1:#eef2ff; --bg2:#f8fafc; --bg3:#fdf2f8;
+    --card:rgba(255,255,255,.72);
+    --stroke:rgba(15,23,42,.09);
+    --ink:#0f172a; --muted:#64748b;
+    --accent:#4f46e5; --accent-2:#7c3aed; --accent-soft:#eef2ff;
+    --ok:#059669; --danger:#e11d48;
+    --shadow:0 20px 45px -22px rgba(15,23,42,.45);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; color:var(--ink);
+    font-family:"Segoe UI",Inter,system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(1100px 600px at 8% -10%, var(--bg1), transparent 60%),
+      radial-gradient(900px 600px at 100% 0%, var(--bg3), transparent 55%),
+      linear-gradient(180deg,var(--bg2),#eef2f7);
+    padding:32px 20px 56px;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+
+  header.page{display:flex;align-items:center;gap:16px;margin-bottom:26px}
+  .logo{
+    width:52px;height:52px;border-radius:16px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;font-size:24px;box-shadow:var(--shadow);
+  }
+  header.page h1{font-size:26px;margin:0;letter-spacing:-.4px}
+  header.page p{margin:3px 0 0;color:var(--muted);font-size:14px}
+
+  .grid{display:grid;grid-template-columns:1fr 1.25fr;gap:22px;align-items:start}
+  @media (max-width:940px){.grid{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--card); border:1px solid var(--stroke); border-radius:var(--radius);
+    box-shadow:var(--shadow); backdrop-filter:blur(14px); padding:22px;
+  }
+  .card h2{margin:0 0 4px;font-size:16px;letter-spacing:-.2px}
+  .card .hint{margin:0 0 16px;color:var(--muted);font-size:12.5px}
+
+  /* ---------- roster ---------- */
+  .adder{display:flex;gap:9px}
+  input[type=text],input[type=number],select{
+    width:100%;padding:11px 13px;border-radius:12px;font:inherit;font-size:14px;
+    border:1px solid var(--stroke);background:rgba(255,255,255,.9);color:var(--ink);
+    transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(79,70,229,.14)}
+  button{font:inherit;cursor:pointer;border:none;border-radius:12px;transition:transform .12s, box-shadow .15s, background .15s}
+  button:active{transform:translateY(1px)}
+  .btn-add{padding:11px 18px;background:var(--ink);color:#fff;font-weight:600}
+  .btn-add:hover{background:#1e293b}
+
+  ul.names{list-style:none;margin:16px 0 0;padding:0;max-height:290px;overflow:auto}
+  ul.names li{
+    display:flex;align-items:center;gap:11px;padding:9px 11px;margin-bottom:7px;
+    background:rgba(255,255,255,.85);border:1px solid var(--stroke);border-radius:12px;
+    animation:pop .18s ease-out;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .avatar{
+    width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;
+    font-size:12px;font-weight:700;letter-spacing:.3px;
+  }
+  ul.names li span.nm{flex:1;font-size:14px}
+  .del{background:transparent;color:var(--muted);font-size:17px;line-height:1;padding:5px 9px;border-radius:9px}
+  .del:hover{background:rgba(225,29,72,.1);color:var(--danger)}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:24px 0;border:1px dashed var(--stroke);border-radius:12px;margin-top:16px}
+  .roster-foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12.5px;color:var(--muted)}
+  .link{background:none;color:var(--muted);text-decoration:underline;padding:4px 2px;font-size:12.5px}
+  .link:hover{color:var(--danger)}
+
+  /* ---------- calendar ---------- */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .cal-title{font-weight:700;font-size:16px}
+  .nav{display:flex;gap:6px}
+  .nav button{
+    width:34px;height:34px;display:grid;place-items:center;font-size:16px;color:var(--ink);
+    background:rgba(255,255,255,.9);border:1px solid var(--stroke);
+  }
+  .nav button:hover{background:var(--accent);color:#fff;border-color:transparent}
+
+  .dow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
+  .dow div{text-align:center;font-size:11px;font-weight:700;letter-spacing:.7px;color:var(--muted)}
+
+  .weeks{display:flex;flex-direction:column;gap:4px}
+  .week{
+    display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:3px;border-radius:14px;
+    cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s,box-shadow .15s;
+  }
+  .week:hover{background:var(--accent-soft);border-color:rgba(79,70,229,.25)}
+  .week.selected{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    border-color:transparent;box-shadow:0 10px 24px -12px rgba(79,70,229,.9);
+  }
+  .day{
+    aspect-ratio:1/1;display:grid;place-items:center;border-radius:10px;
+    font-size:13.5px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.55);
+  }
+  .day.out{color:#cbd5e1;background:transparent;font-weight:500}
+  .day.today{outline:2px solid var(--accent);outline-offset:-2px}
+  .week.selected .day{background:rgba(255,255,255,.16);color:#fff}
+  .week.selected .day.out{color:rgba(255,255,255,.55)}
+  .week.selected .day.today{outline-color:#fff}
+  .week.selected .day.off{opacity:.42}
+
+  .selected-bar{
+    margin-top:16px;padding:13px 15px;border-radius:14px;font-size:13.5px;
+    background:var(--accent-soft);border:1px solid rgba(79,70,229,.2);color:#3730a3;
+  }
+  .selected-bar b{color:var(--accent)}
+
+  /* ---------- options ---------- */
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  @media (max-width:520px){.opts{grid-template-columns:1fr}}
+  label.fld{display:block;font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--muted);margin-bottom:6px;text-transform:uppercase}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{
+    padding:8px 13px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);
+    background:rgba(255,255,255,.9);border:1px solid var(--stroke);
+  }
+  .chip.on{background:var(--accent);color:#fff;border-color:transparent;box-shadow:0 6px 14px -8px var(--accent)}
+
+  .generate{
+    margin-top:20px;width:100%;padding:15px;font-size:15px;font-weight:700;color:#fff;letter-spacing:.2px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    box-shadow:0 14px 30px -14px rgba(79,70,229,.95);
+  }
+  .generate:hover{filter:brightness(1.06)}
+  .generate:disabled{opacity:.55;cursor:not-allowed;filter:none}
+
+  .status{margin-top:12px;font-size:13px;min-height:19px;text-align:center;color:var(--muted)}
+  .status.ok{color:var(--ok);font-weight:600}
+  .status.err{color:var(--danger);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="page">
+    <div class="logo">&#128198;</div>
+    <div>
+      <h1>Weekly Check-In Sheet Builder</h1>
+      <p>Manage your roster, pick a week on the calendar, generate the Excel sheet.</p>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- ============ roster ============ -->
+    <section class="card">
+      <h2>Roster</h2>
+      <p class="hint">These names fill the NAMES column. Saved automatically.</p>
+
+      <div class="adder">
+        <input type="text" id="nameInput" placeholder="Add a name and press Enter" autocomplete="off">
+        <button class="btn-add" id="addBtn">Add</button>
+      </div>
+
+      <ul class="names" id="nameList"></ul>
+      <div class="empty" id="emptyMsg">No names yet &mdash; add your first one above.</div>
+
+      <div class="roster-foot">
+        <span id="count">0 people</span>
+        <button class="link" id="clearBtn">Clear all</button>
+      </div>
+    </section>
+
+    <!-- ============ calendar + options ============ -->
+    <section class="card">
+      <h2>Select a week</h2>
+      <p class="hint">Hover a row to highlight the whole week, click to select it.</p>
+
+      <div class="cal-head">
+        <div class="cal-title" id="calTitle"></div>
+        <div class="nav">
+          <button id="prevBtn" title="Previous month">&#8249;</button>
+          <button id="todayBtn" title="This week" style="width:auto;padding:0 12px;font-size:13px;font-weight:600">Today</button>
+          <button id="nextBtn" title="Next month">&#8250;</button>
+        </div>
+      </div>
+
+      <div class="dow"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
+      <div class="weeks" id="weeks"></div>
+
+      <div class="selected-bar" id="selBar">No week selected yet.</div>
+
+      <div class="opts">
+        <div style="grid-column:1/-1">
+          <label class="fld">Days to include</label>
+          <div class="chips" id="dayChips"></div>
+        </div>
+        <div>
+          <label class="fld" for="layout">Layout</label>
+          <select id="layout">
+            <option value="per_day">One sheet per day</option>
+            <option value="single_sheet">All days on one sheet</option>
+          </select>
+        </div>
+        <div>
+          <label class="fld" for="blankRows">Spare blank rows</label>
+          <input type="number" id="blankRows" value="3" min="0" max="20">
+        </div>
+        <div style="grid-column:1/-1">
+          <label class="fld" for="org">Team / company (optional)</label>
+          <input type="text" id="org" placeholder="Shown in the sheet header" maxlength="60">
+        </div>
+      </div>
+
+      <button class="generate" id="genBtn">Generate Excel Sheet</button>
+      <p class="hint" style="text-align:center;margin:10px 0 0">
+        Columns: <b>NAMES</b> &middot; <b>IN</b> &middot; <b>OUT</b> &middot; <b>TOTAL HOURS</b>
+        &mdash; total hours calculates itself once IN and OUT are filled in.
+      </p>
+      <div class="status" id="status"></div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+const DOW_SHORT = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const MONTHS = ["January","February","March","April","May","June",
+                "July","August","September","October","November","December"];
+
+let names = [];
+let selectedWeek = null;                 // Date object = Monday of the chosen week
+let activeDays = new Set([0,1,2,3,4]);   // 0 = Mon ... 6 = Sun
+let cursor = new Date(); cursor.setDate(1);
+
+const $ = (id) => document.getElementById(id);
+const iso = (d) => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const sameDay = (a,b) => a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const mondayOf = (d) => addDays(d, -((d.getDay()+6)%7));   // JS: Sun=0 -> shift so Mon starts the week
+
+/* ---------------- roster ---------------- */
+function initials(name){
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0][0] || "") + (parts.length > 1 ? parts[parts.length-1][0] : "")).toUpperCase();
+}
+
+function renderNames(){
+  const list = $("nameList");
+  list.innerHTML = "";
+  names.forEach((name, i) => {
+    const li = document.createElement("li");
+    const av = document.createElement("div");
+    av.className = "avatar"; av.textContent = initials(name);
+    const sp = document.createElement("span");
+    sp.className = "nm"; sp.textContent = name;
+    const del = document.createElement("button");
+    del.className = "del"; del.title = "Remove"; del.innerHTML = "&times;";
+    del.onclick = () => { names.splice(i,1); persist(); };
+    li.append(av, sp, del);
+    list.appendChild(li);
+  });
+  $("emptyMsg").style.display = names.length ? "none" : "block";
+  $("count").textContent = names.length + (names.length === 1 ? " person" : " people");
+}
+
+async function persist(){
+  renderNames();
+  try{
+    const r = await fetch("/api/names", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({names})
+    });
+    const data = await r.json();
+    names = data.names;
+    renderNames();
+  }catch(e){ setStatus("Could not save the roster (is the server running?)", "err"); }
+}
+
+function addName(){
+  const input = $("nameInput");
+  const value = input.value.trim();
+  if(!value) return;
+  if(names.some(n => n.toLowerCase() === value.toLowerCase())){
+    setStatus(value + " is already on the list.", "err");
+  } else {
+    names.push(value);
+    persist();
+    setStatus("");
+  }
+  input.value = "";
+  input.focus();
+}
+
+/* ---------------- calendar ---------------- */
+function renderCalendar(){
+  $("calTitle").textContent = MONTHS[cursor.getMonth()] + " " + cursor.getFullYear();
+  const holder = $("weeks");
+  holder.innerHTML = "";
+
+  const today = new Date();
+  let day = mondayOf(new Date(cursor.getFullYear(), cursor.getMonth(), 1));
+  const lastOfMonth = new Date(cursor.getFullYear(), cursor.getMonth()+1, 0);
+
+  while(day <= lastOfMonth){
+    const weekStart = new Date(day);
+    const row = document.createElement("div");
+    row.className = "week";
+    if(selectedWeek && sameDay(weekStart, selectedWeek)) row.classList.add("selected");
+    row.onclick = () => { selectedWeek = weekStart; renderCalendar(); renderSelection(); };
+
+    for(let i = 0; i < 7; i++){
+      const d = addDays(weekStart, i);
+      const cell = document.createElement("div");
+      cell.className = "day";
+      if(d.getMonth() !== cursor.getMonth()) cell.classList.add("out");
+      if(sameDay(d, today)) cell.classList.add("today");
+      if(!activeDays.has(i)) cell.classList.add("off");
+      cell.textContent = d.getDate();
+      row.appendChild(cell);
+    }
+    holder.appendChild(row);
+    day = addDays(weekStart, 7);
+  }
+}
+
+function renderSelection(){
+  const bar = $("selBar");
+  if(!selectedWeek){ bar.textContent = "No week selected yet."; return; }
+  const days = [...activeDays].sort((a,b)=>a-b);
+  const end = addDays(selectedWeek, 6);
+  const fmt = (d) => MONTHS[d.getMonth()].slice(0,3) + " " + d.getDate();
+  bar.innerHTML = "Week of <b>" + fmt(selectedWeek) + " &ndash; " + fmt(end) + ", " + end.getFullYear() +
+                  "</b> &nbsp;&middot;&nbsp; " + days.length + " day" + (days.length===1?"":"s") +
+                  " (" + days.map(i => DOW_SHORT[i]).join(", ") + ")";
+}
+
+function renderChips(){
+  const box = $("dayChips");
+  box.innerHTML = "";
+  DOW_SHORT.forEach((label, i) => {
+    const chip = document.createElement("button");
+    chip.className = "chip" + (activeDays.has(i) ? " on" : "");
+    chip.textContent = label;
+    chip.onclick = () => {
+      activeDays.has(i) ? activeDays.delete(i) : activeDays.add(i);
+      renderChips(); renderCalendar(); renderSelection();
+    };
+    box.appendChild(chip);
+  });
+}
+
+/* ---------------- generate ---------------- */
+function setStatus(msg, kind){
+  const el = $("status");
+  el.textContent = msg;
+  el.className = "status" + (kind ? " " + kind : "");
+}
+
+async function generate(){
+  if(!names.length)      return setStatus("Add at least one name first.", "err");
+  if(!selectedWeek)      return setStatus("Pick a week on the calendar.", "err");
+  if(!activeDays.size)   return setStatus("Select at least one day.", "err");
+
+  const btn = $("genBtn");
+  btn.disabled = true;
+  setStatus("Building your workbook...");
+
+  try{
+    const res = await fetch("/generate", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        names,
+        week_start: iso(selectedWeek),
+        weekdays: [...activeDays].sort((a,b)=>a-b),
+        layout: $("layout").value,
+        blank_rows: parseInt($("blankRows").value || "0", 10),
+        org: $("org").value.trim()
+      })
+    });
+
+    if(!res.ok){
+      const err = await res.json().catch(() => ({error:"Generation failed."}));
+      throw new Error(err.error || "Generation failed.");
+    }
+
+    const blob = await res.blob();
+    const name = (res.headers.get("Content-Disposition") || "").match(/filename="?([^"]+)"?/);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name ? name[1] : "checkin.xlsx";
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    setStatus("Downloaded " + a.download, "ok");
+  }catch(e){
+    setStatus(e.message, "err");
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+/* ---------------- wiring ---------------- */
+$("addBtn").onclick = addName;
+$("nameInput").addEventListener("keydown", (e) => { if(e.key === "Enter") addName(); });
+$("clearBtn").onclick = () => { if(names.length && confirm("Remove all names?")){ names = []; persist(); } };
+$("prevBtn").onclick = () => { cursor.setMonth(cursor.getMonth()-1); renderCalendar(); };
+$("nextBtn").onclick = () => { cursor.setMonth(cursor.getMonth()+1); renderCalendar(); };
+$("todayBtn").onclick = () => {
+  const now = new Date();
+  cursor = new Date(now.getFullYear(), now.getMonth(), 1);
+  selectedWeek = mondayOf(now);
+  renderCalendar(); renderSelection();
+};
+$("genBtn").onclick = generate;
+
+(async function init(){
+  try{
+    const r = await fetch("/api/names");
+    names = (await r.json()).names || [];
+  }catch(e){ names = []; }
+  renderNames();
+  renderChips();
+  selectedWeek = mondayOf(new Date());
+  renderCalendar();
+  renderSelection();
+})();
+</script>
+</body>
+</html>
