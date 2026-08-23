@@ -39,8 +39,8 @@ You will see `Running on http://127.0.0.1:5000`. Open that address in your brows
 
 To stop the server, press **Ctrl + C** in the terminal.
 
-> On Windows you can also start it from any folder with the full path:
-> `python C:\Users\saite\Documents\Teja\DL-TX\checkin-app\app.py`
+> You can also start it from any folder by giving the full path to the file, e.g.
+> `python C:\path\to\checkin-app\app.py`
 
 ## 4. Use the page
 
